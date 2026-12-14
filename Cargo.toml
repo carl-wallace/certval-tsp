@@ -1,0 +1,18 @@
+[package]
+name = "certval-tsp"
+version = "0.1.0"
+description = """
+RFC 3161 timestamp verification for certval. Verifies a timestamp token's signature and its
+authority's certification path in a caller-supplied certval PkiEnvironment, and returns the time
+the token establishes.
+"""
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/carl-wallace/certval-tsp"
+categories = ["cryptography"]
+keywords = ["timestamp", "rfc3161", "tsp", "x509", "certval"]
+readme = "README.md"
+edition = "2021"
+rust-version = "1.89"
+include = ["src/**/*.rs", "README.md", "CHANGELOG.md", "LICENSE-APACHE", "LICENSE-MIT"]
+
+[dependencies]
