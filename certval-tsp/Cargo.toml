@@ -1,0 +1,41 @@
+[package]
+name = "certval-tsp"
+version = "0.1.0"
+description = """
+RFC 3161 timestamp verification for certval. Verifies a timestamp token's signature and its
+authority's certification path in a caller-supplied certval environment, and returns the time the
+token establishes.
+"""
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+categories = ["cryptography"]
+keywords = ["timestamp", "rfc3161", "tsp", "x509", "certval"]
+readme = "README.md"
+include = ["src/**/*.rs", "README.md", "CHANGELOG.md", "LICENSE-APACHE", "LICENSE-MIT"]
+
+[features]
+# certval's software RSA signature verification, for tokens signed with RSA when no provider in the
+# PkiEnvironment verifies RSA. Off by default, so that the application decides which algorithms
+# certval's software offers.
+rsa = ["certval-cms/rsa"]
+# certval's HttpCertificateFetcher and network revocation checking.
+remote = ["certval/remote"]
+
+[dependencies]
+certval = { version = "0.2.0-rc.6", default-features = false, features = ["std", "revocation"] }
+certval-cms = { version = "0.1.0-rc.4" }
+cms = { version = "0.3.0-rc.2", default-features = false }
+const-oid = { version = "0.10", default-features = false, features = ["db"] }
+der = { version = "0.8", default-features = false, features = ["alloc", "oid"] }
+# SHA-1 identifies the authority's certificate in the ESS signing-certificate attribute (RFC 2634),
+# which RFC 3161 requires; it is not used to verify a signature.
+sha1 = { version = "0.11", default-features = false }
+sha2 = { version = "0.11", default-features = false }
+x509-cert = { version = "0.3", default-features = false }
+x509-tsp = { version = "0.2.0-rc.0" }
+
+[dev-dependencies]
+certval-cms = { version = "0.1.0-rc.4", features = ["rsa"] }
+tokio = { version = "1", features = ["macros", "rt"] }
