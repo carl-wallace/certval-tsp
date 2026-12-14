@@ -2,13 +2,12 @@
 
 RFC 3161 timestamp verification for [certval](https://github.com/carl-wallace/rust-pki).
 
-A timestamp token is a timestamp authority's signed statement that some data, such as a CMS
-signature, existed at a given time. This crate verifies a token before that time is believed: the
-token covers the data it is presented with, its signature verifies, and the authority's
-certificate chains to a trust anchor in a certval `PkiEnvironment` the caller supplies. The ASN.1
-types come from RustCrypto's [`x509-tsp`](https://crates.io/crates/x509-tsp).
+| Crate | What it is |
+|---|---|
+| [`certval-tsp`](certval-tsp) | Verifies a timestamp token and returns the time it establishes. |
 
-The crate is under construction.
+The workspace is under construction. A trust store of timestamp authorities is planned as a
+second member, so that verifying a token rarely needs to fetch an authority's intermediates.
 
 ## License
 
