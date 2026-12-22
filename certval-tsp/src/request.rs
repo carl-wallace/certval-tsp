@@ -6,7 +6,7 @@ use core::time::Duration;
 use const_oid::db::rfc5912::ID_SHA_256;
 use der::{
     asn1::{Any, Int, ObjectIdentifier, OctetString},
-    Encode,
+    Decode, Encode,
 };
 use x509_cert::spki::AlgorithmIdentifier;
 use x509_tsp::{MessageImprint, TimeStampReq, TspVersion};
@@ -178,6 +178,19 @@ impl TimestampRequest {
     /// The `TimeStampReq`, DER encoded, as it is sent.
     pub fn to_der(&self) -> Result<Vec<u8>, Error> {
         Ok(self.request.to_der()?)
+    }
+
+    /// A request read back from its DER encoding, such as a saved `.tsq` file, so a response to it
+    /// can be checked with [`verify_timestamp_response`](crate::verify_timestamp_response). The
+    /// response is then held to the request's imprint, its nonce if it carried one, and its policy
+    /// if it named one. No maximum age is set; [`with_max_age`](Self::with_max_age) adds one.
+    pub fn from_der(bytes: &[u8]) -> Result<Self, Error> {
+        let request = TimeStampReq::from_der(bytes)?;
+        let freshness = Freshness {
+            max_age: None,
+            nonce: request.nonce.clone(),
+        };
+        Ok(TimestampRequest { request, freshness })
     }
 }
 

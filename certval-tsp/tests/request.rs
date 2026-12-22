@@ -211,6 +211,44 @@ fn the_request_and_its_freshness_carry_the_same_nonce() {
     assert_eq!(request.time_stamp_req().nonce, request.freshness().nonce);
 }
 
+/// A request read back from DER is the request that was written, and holds its response to the
+/// same nonce.
+#[test]
+fn a_request_reads_back_from_der() {
+    let policy = ObjectIdentifier::new_unwrap("1.3.6.1.4.1.37623.99.1");
+    let written = TimestampRequest::new(&hashing(), sha384(), b"x", Nonce::default())
+        .unwrap()
+        .with_policy(policy);
+    let read = TimestampRequest::from_der(&written.to_der().unwrap()).unwrap();
+    assert_eq!(written.time_stamp_req(), read.time_stamp_req());
+    assert_eq!(written.freshness().nonce, read.freshness().nonce);
+    assert_eq!(None, read.freshness().max_age);
+
+    let omitted = TimestampRequest::new(&hashing(), sha384(), b"x", Nonce::Omitted).unwrap();
+    let read = TimestampRequest::from_der(&omitted.to_der().unwrap()).unwrap();
+    assert_eq!(None, read.freshness().nonce);
+
+    assert!(TimestampRequest::from_der(&[0x30, 0x00]).is_err());
+}
+
+/// A response checked against a request read back from DER verifies as it would against the
+/// original.
+#[tokio::test]
+async fn a_response_verifies_against_a_request_read_from_der() {
+    let request = matching_request().await;
+    let read = TimestampRequest::from_der(&request.to_der().unwrap()).unwrap();
+    let mut env = environment(&[SECTIGO_ROOT]);
+    verify_timestamp_response(
+        &mut env,
+        &offline(),
+        &read,
+        &granted_response(),
+        &mut NoFetcher,
+    )
+    .await
+    .expect("the response verifies");
+}
+
 #[test]
 fn a_policy_and_cert_req_are_carried() {
     let policy = ObjectIdentifier::new_unwrap("1.3.6.1.4.1.37623.99.1");
