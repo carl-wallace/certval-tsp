@@ -20,7 +20,7 @@ pub enum Error {
     NoTstInfo,
     /// The token's content type is not `id-ct-TSTInfo`.
     NotTstInfo(ObjectIdentifier),
-    /// The `messageImprint` uses a digest algorithm other than SHA-256, SHA-384 or SHA-512.
+    /// No hash provider in the `PkiEnvironment` computes the `messageImprint`'s digest algorithm.
     ImprintAlgorithm(ObjectIdentifier),
     /// The `messageImprint` is not the digest of the data: the token is about something else.
     ImprintMismatch,
@@ -48,6 +48,19 @@ pub enum Error {
     TsaNameMismatch,
     /// A structure did not encode or decode.
     Der(der::Error),
+    /// The operating system's random number generator failed while generating a request's nonce.
+    Random,
+    /// A random nonce of zero bytes was asked for.
+    NonceLength,
+    /// The token was issued under a policy other than the one the request asked for; the value is
+    /// the token's.
+    PolicyMismatch(ObjectIdentifier),
+    /// A timestamp request could not be sent, or its response could not be read: a transport
+    /// error, or a response over the size limit. Only with the `remote` feature.
+    Network(String),
+    /// The authority answered a timestamp request with an HTTP status other than success. Only
+    /// with the `remote` feature.
+    HttpStatus(u16),
 }
 
 impl From<der::Error> for Error {
@@ -69,7 +82,7 @@ impl fmt::Display for Error {
                 write!(f, "the timestamp token's content type is {oid}, not id-ct-TSTInfo")
             }
             Error::ImprintAlgorithm(oid) => {
-                write!(f, "the timestamp's messageImprint uses unsupported digest {oid}")
+                write!(f, "no hash provider in the environment computes the imprint digest algorithm {oid}")
             }
             Error::ImprintMismatch => f.write_str(
                 "the timestamp's messageImprint is not the digest of the data it was presented with",
@@ -97,6 +110,16 @@ impl fmt::Display for Error {
                 "the timestamp's tsa field is not one of its authority certificate's names",
             ),
             Error::Der(e) => write!(f, "an encoding error: {e}"),
+            Error::Random => f.write_str("the operating system's random number generator failed"),
+            Error::NonceLength => f.write_str("a random nonce must be at least one byte long"),
+            Error::PolicyMismatch(oid) => write!(
+                f,
+                "the timestamp was issued under policy {oid}, not the one requested"
+            ),
+            Error::Network(e) => write!(f, "the timestamp request failed: {e}"),
+            Error::HttpStatus(status) => {
+                write!(f, "the timestamp authority answered with HTTP status {status}")
+            }
         }
     }
 }

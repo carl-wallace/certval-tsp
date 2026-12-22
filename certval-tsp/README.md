@@ -1,8 +1,8 @@
 # certval-tsp
 
-RFC 3161 timestamp verification for [certval](https://github.com/carl-wallace/rust-pki).
+RFC 3161 timestamp requests and verification for [certval](https://github.com/carl-wallace/rust-pki).
 
-A timestamp token is a timestamp authority's signed statement that some data, such as a CMS
+A timestamp token is a timestamp authority's (TSA) signed statement that some data, such as a CMS
 signature, existed at a given time. This crate verifies a token before that time is believed: the
 token's `messageImprint` covers the data it is presented with, its `genTime` is not in the future,
 its signature verifies, a signing-certificate attribute names the certificate that verified it, and
@@ -21,6 +21,15 @@ has just received can also pass a `Freshness`, a maximum age and the nonce its r
   over that signer's signature, accepting the attribute as RFC 3161 defines it or as the whole
   `TimeStampResp`, as DoD InstallRoot streams store it.
 
+To obtain a timestamp, build a `TimestampRequest` using the data to timestamp or a digest of it.
+The request will contain a nonce from the operating system's random number generator unless the caller
+supplies one or asks for none, and will ask for the TSA's certificate. `verify_timestamp_response` checks
+the resulting `TimeStampResp`. The token is verified as described above using the request's digest,
+nonce and policy, if present. With the `remote` feature, a `TimestampAuthority` POSTs the request to an
+authority using a `reqwest::Client` the caller supplies. The client establishes what the connection trusts.
+Its `request` method returns the response and `request_and_verify` sends and verifies in one call. The
+verified token is returned, to be stored with the data it covers.
+
 Signature verification and path validation are done by [certval-cms] and certval in a
 `CmsEnvironment` the caller supplies, through certval-cms's dynamic validation: certificates the
 token carries are added to the environment's certificate source, and missing issuers are retrieved
@@ -30,6 +39,6 @@ information over the network as those settings allow. The ASN.1 types come from 
 [`x509-tsp`](https://crates.io/crates/x509-tsp).
 
 The application chooses which algorithms certval's software verifies. Many timestamp authorities
-sign with RSA, which is this crate's `rsa` feature.
+sign with RSA, which is this crate's `rsa` feature. The `pqc` feature adds ML-DSA and SLH-DSA.
 
 [certval-cms]: https://crates.io/crates/certval-cms
