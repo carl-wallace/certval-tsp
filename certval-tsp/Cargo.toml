@@ -2,9 +2,9 @@
 name = "certval-tsp"
 version = "0.1.0"
 description = """
-RFC 3161 timestamp verification for certval. Verifies a timestamp token's signature and its
-authority's certification path in a caller-supplied certval environment, and returns the time the
-token establishes.
+RFC 3161 timestamps for certval. Builds and sends timestamp requests, verifies a timestamp token's
+signature and its authority's certification path in a caller-supplied certval environment, and
+returns the time the token establishes.
 """
 edition.workspace = true
 rust-version.workspace = true
@@ -20,8 +20,12 @@ include = ["src/**/*.rs", "README.md", "CHANGELOG.md", "LICENSE-APACHE", "LICENS
 # PkiEnvironment verifies RSA. Off by default, so that the application decides which algorithms
 # certval's software offers.
 rsa = ["certval-cms/rsa"]
-# certval's HttpCertificateFetcher and network revocation checking.
-remote = ["certval/remote"]
+# certval's software ML-DSA and SLH-DSA signature verification, for tokens and authority
+# certificates signed with them. Off by default, as `rsa` is.
+pqc = ["certval-cms/pqc"]
+# certval's HttpCertificateFetcher and network revocation checking, and sending timestamp requests
+# over HTTP.
+remote = ["certval/remote", "dep:reqwest"]
 
 [dependencies]
 certval = { version = "0.2.0-rc.6", default-features = false, features = ["std", "revocation"] }
@@ -29,13 +33,17 @@ certval-cms = { version = "0.1.0-rc.4" }
 cms = { version = "0.3.0-rc.2", default-features = false }
 const-oid = { version = "0.10", default-features = false, features = ["db"] }
 der = { version = "0.8", default-features = false, features = ["alloc", "oid"] }
+# The nonce a timestamp request carries, from the operating system's random number generator.
+getrandom = { version = "0.4", default-features = false }
+# Sending timestamp requests, with a client the caller supplies.
+reqwest = { version = "0.13.4", default-features = false, optional = true }
 # SHA-1 identifies the authority's certificate in the ESS signing-certificate attribute (RFC 2634),
 # which RFC 3161 requires; it is not used to verify a signature.
 sha1 = { version = "0.11", default-features = false }
-sha2 = { version = "0.11", default-features = false }
 x509-cert = { version = "0.3", default-features = false }
 x509-tsp = { version = "0.2.0-rc.0" }
 
 [dev-dependencies]
 certval-cms = { version = "0.1.0-rc.4", features = ["rsa"] }
+sha2 = { version = "0.11", default-features = false }
 tokio = { version = "1", features = ["macros", "rt"] }

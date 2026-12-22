@@ -1,10 +1,10 @@
 # certval-tsp
 
-RFC 3161 timestamp verification for [certval](https://github.com/carl-wallace/rust-pki).
+RFC 3161 timestamp requests and verification for [certval](https://github.com/carl-wallace/rust-pki).
 
 | Crate | What it is |
 |---|---|
-| [`certval-tsp`](certval-tsp) | Verifies a timestamp token and returns the time it establishes. |
+| [`certval-tsp`](certval-tsp) | Requests and verifies timestamp tokens, returning the time each establishes. |
 
 The workspace is under construction. A trust store of timestamp authorities is planned as a
 second member, so that verifying a token rarely needs to fetch an authority's intermediates.

@@ -98,6 +98,10 @@ pub fn check_signing_certificate(
         .certs
         .first()
         .ok_or(Error::SigningCertificateMismatch)?;
+    // In software, not through the PkiEnvironment's hash providers as the imprint is: SHA-1 is the
+    // only hash a v1 ESSCertID can carry, and here it identifies a certificate rather than securing
+    // anything, so an environment that registers no SHA-1 provider (certval's software adds one
+    // only with `sha1_sig`) should not lose the ability to read the v1 attribute.
     let hash = Sha1::digest(cert.to_der()?);
     if id.cert_hash.as_bytes() != hash.as_slice()
         || id.issuer_serial.as_ref().is_some_and(|is| !is.names(cert))
