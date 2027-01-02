@@ -2,7 +2,7 @@
 This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html), except that
 an increase to the minimum supported Rust version is not treated as a breaking change.
 
-## [0.1.0-rc.1] - Unreleased
+## [0.1.0-rc.1] - 2027-01-02
 
 - `verify_timestamp`, `verify_timestamp_imprint` and `verify_signer_timestamp` verify an RFC 3161
   timestamp token over data, over an imprint the caller computed, or from a CMS `SignerInfo`. The
