@@ -21,7 +21,8 @@ has just received can also pass a `Freshness`, a maximum age and the nonce its r
   from the token.
 - `verify_signer_timestamp` verifies the `id-aa-timeStampToken` attribute of a CMS `SignerInfo`
   over that signer's signature, accepting the attribute as RFC 3161 defines it or as the whole
-  `TimeStampResp`, as DoD InstallRoot streams store it.
+  `TimeStampResp`, as DoD InstallRoot streams store it. Only the first timestamp is processed when a
+  signer carries more than one.
 
 To obtain a timestamp, build a `TimestampRequest` using the data to timestamp or a digest of it.
 The request will contain a nonce from the operating system's random number generator unless the caller

@@ -24,6 +24,9 @@ pub enum Error {
     ImprintAlgorithm(ObjectIdentifier),
     /// The `messageImprint` is not the digest of the data: the token is about something else.
     ImprintMismatch,
+    /// The `TSTInfo` has a critical extension, and certval-tsp processes none; the value is the
+    /// extension's identifier.
+    CriticalExtension(ObjectIdentifier),
     /// `genTime` is in the future, beyond the allowed clock skew.
     InFuture(GeneralizedTimeNanos),
     /// `genTime` is older than the caller's maximum age.
@@ -87,6 +90,9 @@ impl fmt::Display for Error {
             Error::ImprintMismatch => f.write_str(
                 "the timestamp's messageImprint is not the digest of the data it was presented with",
             ),
+            Error::CriticalExtension(oid) => {
+                write!(f, "the timestamp has a critical extension that is not processed: {oid}")
+            }
             Error::InFuture(t) => write!(f, "the timestamp's genTime {t:?} is in the future"),
             Error::TooOld(t) => write!(f, "the timestamp's genTime {t:?} is older than allowed"),
             Error::NonceMismatch => {

@@ -93,6 +93,11 @@ async fn verify_checked_imprint<F: CertificateFetcher>(
     freshness: Option<&Freshness>,
     fetcher: &mut F,
 ) -> Result<VerifiedTimestamp, Error> {
+    let mut extensions = tst_info.extensions.iter().flat_map(|exts| exts.iter());
+    if let Some(ext) = extensions.find(|ext| ext.critical) {
+        return Err(Error::CriticalExtension(ext.extn_id));
+    }
+
     let reference = settings.get_time_of_interest();
     if reference.is_disabled() {
         return Err(Error::NoReferenceTime);
@@ -185,16 +190,18 @@ fn token_from_response(response: TimeStampResp<'_>) -> Result<TimeStampToken, Er
 ///
 /// 1. the token's `messageImprint` is the digest of `data`, computed by `env`'s `PkiEnvironment`
 ///    under the algorithm the imprint names, which must be one its hash providers compute;
-/// 2. `genTime` is not in the future, beyond [`MAX_CLOCK_SKEW_SECS`], and, with `freshness`, is
+/// 2. the `TSTInfo` has no critical extension, since none is processed here; any others are in the
+///    returned `tst_info`;
+/// 3. `genTime` is not in the future, beyond [`MAX_CLOCK_SKEW_SECS`], and, with `freshness`, is
 ///    recent enough and the token carries the expected nonce;
-/// 3. the token's signature verifies, with exactly one signer, by certval-cms;
-/// 4. a signing-certificate attribute names the certificate that verified it
+/// 4. the token's signature verifies, with exactly one signer, by certval-cms;
+/// 5. a signing-certificate attribute names the certificate that verified it
 ///    ([`ess::check_signing_certificate`](crate::ess::check_signing_certificate));
-/// 5. that certificate has one extended key usage extension, critical, whose only purpose is
+/// 6. that certificate has one extended key usage extension, critical, whose only purpose is
 ///    `id-kp-timeStamping` ([`check_timestamping_eku`]);
-/// 6. the `TSTInfo`'s `tsa` field, when present, is one of that certificate's names
+/// 7. the `TSTInfo`'s `tsa` field, when present, is one of that certificate's names
 ///    ([`check_tsa_name`]); and
-/// 7. the authority's certificate chains to a trust anchor in `env`'s `PkiEnvironment`, as of the
+/// 8. the authority's certificate chains to a trust anchor in `env`'s `PkiEnvironment`, as of the
 ///    reference time.
 ///
 /// The reference time is `settings`' time of interest: the "local trusted time reference" of RFC
@@ -269,6 +276,8 @@ pub fn imprint_algorithm(token: &TimeStampToken) -> Result<AlgorithmIdentifier<A
 /// Verify the timestamp on a CMS signer: a token in `si`'s `id-aa-timeStampToken` attribute whose
 /// imprint covers `si`'s signature. [`None`] when `si` carries no such attribute; whether that is
 /// acceptable is the caller's decision. Otherwise as [`verify_timestamp`].
+///
+/// When `si` carries more than one timestamp, only the first is processed.
 pub async fn verify_signer_timestamp<F: CertificateFetcher>(
     env: &mut CmsEnvironment,
     settings: &CertificationPathSettings,
@@ -354,7 +363,8 @@ pub fn check_tsa_name(tsa: Option<&GeneralName>, cert: &Certificate) -> Result<(
     Err(Error::TsaNameMismatch)
 }
 
-/// The value of `si`'s `id-aa-timeStampToken` attribute, from whichever attribute set carries it.
+/// The value of `si`'s `id-aa-timeStampToken` attribute, from whichever attribute set carries it: the
+/// first, when there is more than one.
 ///
 /// The unsigned set is where RFC 3161 puts it. The signed set is read too: a token there cannot
 /// cover the signature, but its imprint is checked either way, so a misfiled one fails on its own
