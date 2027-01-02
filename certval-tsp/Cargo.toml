@@ -1,6 +1,6 @@
 [package]
 name = "certval-tsp"
-version = "0.1.0"
+version = "0.1.0-rc.1"
 description = """
 RFC 3161 timestamps for certval. Builds and sends timestamp requests, verifies a timestamp token's
 signature and its authority's certification path in a caller-supplied certval environment, and
@@ -14,6 +14,12 @@ categories = ["cryptography"]
 keywords = ["timestamp", "rfc3161", "tsp", "x509", "certval"]
 readme = "README.md"
 include = ["src/**/*.rs", "README.md", "CHANGELOG.md", "LICENSE-APACHE", "LICENSE-MIT"]
+
+# docs.rs builds with default features unless told otherwise, which would leave out the items the
+# `remote` feature adds.
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
 # certval's software RSA signature verification, for tokens signed with RSA when no provider in the

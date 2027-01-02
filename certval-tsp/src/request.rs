@@ -38,10 +38,12 @@ pub const DEFAULT_NONCE_LEN: usize = 16;
 /// certificate. This holds that token with about 19 certificates, and any ML-DSA token with far
 /// more.
 #[cfg(feature = "remote")]
+#[cfg_attr(docsrs, doc(cfg(feature = "remote")))]
 pub const MAX_RESPONSE_BYTES: u64 = 1024 * 1024;
 
 /// How long a [`TimestampAuthority`] waits for each exchange unless told otherwise.
 #[cfg(feature = "remote")]
+#[cfg_attr(docsrs, doc(cfg(feature = "remote")))]
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// A random nonce of `len` bytes from the operating system's generator, the first kept in
@@ -204,6 +206,7 @@ impl TimestampRequest {
 /// any timeout the client carries: a client's timeout cannot be read, and one built with
 /// `reqwest::Client::new()` has none, so this is what guarantees a request does not wait forever.
 #[cfg(feature = "remote")]
+#[cfg_attr(docsrs, doc(cfg(feature = "remote")))]
 #[derive(Clone, Debug)]
 pub struct TimestampAuthority {
     client: reqwest::Client,
@@ -212,6 +215,7 @@ pub struct TimestampAuthority {
 }
 
 #[cfg(feature = "remote")]
+#[cfg_attr(docsrs, doc(cfg(feature = "remote")))]
 impl TimestampAuthority {
     /// The authority at `url`, reached with `client`, waiting at most [`DEFAULT_TIMEOUT`].
     pub fn new(client: reqwest::Client, url: impl Into<String>) -> Self {
