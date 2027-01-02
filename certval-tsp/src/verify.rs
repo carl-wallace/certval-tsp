@@ -120,7 +120,6 @@ async fn verify_checked_imprint<F: CertificateFetcher>(
     let mut ekus = ObjectIdentifierSet::new();
     ekus.insert(ID_KP_TIME_STAMPING);
     settings.set_extended_key_usage_from_oid_set(ekus);
-    settings.set_extended_key_usage_path(true);
 
     let verified = env
         .verify_signed_data_async(
@@ -188,8 +187,8 @@ fn token_from_response(response: TimeStampResp<'_>) -> Result<TimeStampToken, Er
 ///    `id-kp-timeStamping` ([`check_timestamping_eku`]);
 /// 6. the `TSTInfo`'s `tsa` field, when present, is one of that certificate's names
 ///    ([`check_tsa_name`]); and
-/// 7. the authority's certificate chains to a trust anchor in `env`'s `PkiEnvironment`, with
-///    `id-kp-timeStamping` asserted across the whole path, as of the reference time.
+/// 7. the authority's certificate chains to a trust anchor in `env`'s `PkiEnvironment`, as of the
+///    reference time.
 ///
 /// The reference time is `settings`' time of interest: the "local trusted time reference" of RFC
 /// 3161, section 2.2. Unset, certval makes it the current time; a caller with a trusted clock sets
@@ -199,8 +198,10 @@ fn token_from_response(response: TimeStampResp<'_>) -> Result<TimeStampToken, Er
 /// be shown.
 ///
 /// The path is validated under a copy of `settings` in which certval-tsp requires
-/// `id-kp-timeStamping` across the path; everything else, revocation checking included, is as the
-/// caller set it.
+/// `id-kp-timeStamping` of the authority's certificate; everything else, revocation checking
+/// included, is as the caller set it. An extended key usage in a CA's certificate constrains the
+/// path only when the settings say so, with `set_extended_key_usage_path`: RFC 5280 gives it no
+/// such meaning.
 ///
 /// Building goes through certval-cms's dynamic validation: certificates the token carries are added
 /// to `env`'s certificate source, and issuers it lacks are retrieved with `fetcher` (certval's
@@ -287,7 +288,7 @@ pub async fn verify_signer_timestamp<F: CertificateFetcher>(
 /// that it is critical, and that its only purpose is `id-kp-timeStamping` (RFC 3161, section 2.3).
 ///
 /// This is required of the authority's own certificate only. The CAs above it are held to RFC 5280,
-/// under which `id-kp-timeStamping` across the path is what [`verify_timestamp`] requires.
+/// which does not apply their extended key usages to the certificates beneath them.
 pub fn check_timestamping_eku(cert: &Certificate) -> Result<(), Error> {
     let tbs = cert.tbs_certificate();
     let ekus: Vec<_> = tbs

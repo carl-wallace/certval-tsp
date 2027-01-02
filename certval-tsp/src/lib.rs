@@ -10,6 +10,7 @@ mod verify;
 pub use error::Error;
 pub use request::{Nonce, TimestampRequest, DEFAULT_IMPRINT_ALGORITHM, DEFAULT_NONCE_LEN};
 #[cfg(feature = "remote")]
+#[cfg_attr(docsrs, doc(cfg(feature = "remote")))]
 pub use request::{TimestampAuthority, DEFAULT_TIMEOUT, MAX_RESPONSE_BYTES};
 pub use verify::{
     check_timestamping_eku, check_tsa_name, imprint_algorithm, timestamp_token_attribute,

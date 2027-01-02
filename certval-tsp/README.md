@@ -6,7 +6,9 @@ A timestamp token is a timestamp authority's (TSA) signed statement that some da
 signature, existed at a given time. This crate verifies a token before that time is believed: the
 token's `messageImprint` covers the data it is presented with, its `genTime` is not in the future,
 its signature verifies, a signing-certificate attribute names the certificate that verified it, and
-that certificate chains to a trust anchor with `id-kp-timeStamping` asserted across the path.
+that certificate has `id-kp-timeStamping` as its only extended key usage and chains to a trust
+anchor. An extended key usage in a CA's certificate constrains the path only when the caller's
+settings say so, with `set_extended_key_usage_path`.
 
 The reference time is the time of interest in the caller's `CertificationPathSettings`: the current
 time unless the caller sets it from a trusted clock. The authority is validated as of that time,
