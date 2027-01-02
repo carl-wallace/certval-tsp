@@ -2,7 +2,10 @@
 resolver = "2"
 members = [
     "certval-tsp",
+    "fips-test",
 ]
+# Not fips-test, which needs CMake and Go to build: `cargo test -p fips-test` runs it.
+default-members = ["certval-tsp"]
 
 # Shared by every member: each states `edition.workspace = true` and so on.
 [workspace.package]

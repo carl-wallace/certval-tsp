@@ -22,21 +22,26 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
+default = ["rustcrypto"]
+# certval's software hashing and ECDSA signature verification. On by default, as it is in certval.
+# Without it, both are left to the providers in the PkiEnvironment, such as a FIPS module. `rsa` and
+# `pqc` each enable it, as certval's features of those names do.
+rustcrypto = ["certval/rustcrypto"]
 # certval's software RSA signature verification, for tokens signed with RSA when no provider in the
 # PkiEnvironment verifies RSA. Off by default, so that the application decides which algorithms
 # certval's software offers.
-rsa = ["certval-cms/rsa"]
+rsa = ["rustcrypto", "certval-cms/rsa"]
 # certval's software ML-DSA and SLH-DSA signature verification, for tokens and authority
 # certificates signed with them. Off by default, as `rsa` is.
-pqc = ["certval-cms/pqc"]
+pqc = ["rustcrypto", "certval-cms/pqc"]
 # certval's HttpCertificateFetcher and network revocation checking, and sending timestamp requests
 # over HTTP.
 remote = ["certval/remote", "dep:reqwest"]
 
 [dependencies]
-certval = { version = "0.2.0-rc.6", default-features = false, features = ["std", "revocation"] }
-certval-cms = { version = "0.1.0-rc.4" }
-cms = { version = "0.3.0-rc.2", default-features = false }
+certval = { version = "0.2.0-rc.7", default-features = false, features = ["std", "revocation"] }
+certval-cms = { version = "0.1.0-rc.5" }
+cms = { version = "=0.3.0-rc.2", default-features = false }
 const-oid = { version = "0.10", default-features = false, features = ["db"] }
 der = { version = "0.8", default-features = false, features = ["alloc", "oid"] }
 # The nonce a timestamp request carries, from the operating system's random number generator.
@@ -44,12 +49,13 @@ getrandom = { version = "0.4", default-features = false }
 # Sending timestamp requests, with a client the caller supplies.
 reqwest = { version = "0.13.4", default-features = false, optional = true }
 # SHA-1 identifies the authority's certificate in the ESS signing-certificate attribute (RFC 2634),
-# which RFC 3161 requires; it is not used to verify a signature.
+# which RFC 3161 requires, when no provider in the PkiEnvironment computes it; it is not used to
+# verify a signature.
 sha1 = { version = "0.11", default-features = false }
 x509-cert = { version = "0.3", default-features = false }
 x509-tsp = { version = "0.2.0-rc.0" }
 
 [dev-dependencies]
-certval-cms = { version = "0.1.0-rc.4", features = ["rsa"] }
+certval-cms = { version = "0.1.0-rc.5", features = ["rsa"] }
 sha2 = { version = "0.11", default-features = false }
 tokio = { version = "1", features = ["macros", "rt"] }

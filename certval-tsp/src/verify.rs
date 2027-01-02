@@ -137,7 +137,14 @@ async fn verify_checked_imprint<F: CertificateFetcher>(
     let [signer] = &verified.verified_signers[..] else {
         return Err(Error::SignerCount(verified.verified_signers.len()));
     };
-    crate::ess::check_signing_certificate(signer.signed_attributes.as_ref(), &signer.certificate)?;
+    let pe = env
+        .pki_environment()
+        .ok_or(Error::Cms(certval_cms::Error::NoPkiEnvironment))?;
+    crate::ess::check_signing_certificate(
+        pe,
+        signer.signed_attributes.as_ref(),
+        &signer.certificate,
+    )?;
     check_timestamping_eku(&signer.certificate)?;
     check_tsa_name(tst_info.tsa.as_ref(), &signer.certificate)?;
 
@@ -203,7 +210,8 @@ fn token_from_response(response: TimeStampResp<'_>) -> Result<TimeStampToken, Er
 /// path only when the settings say so, with `set_extended_key_usage_path`: RFC 5280 gives it no
 /// such meaning.
 ///
-/// Building goes through certval-cms's dynamic validation: certificates the token carries are added
+/// Building goes through certval-cms's dynamic validation: once the token's signature has verified,
+/// the CA certificates it carries that are on a path from a trust anchor to the authority are added
 /// to `env`'s certificate source, and issuers it lacks are retrieved with `fetcher` (certval's
 /// `NoFetcher` retrieves nothing). So `env` is changed, and must hold the only reference to its
 /// `PkiEnvironment`; an environment kept for timestamp authorities accumulates their

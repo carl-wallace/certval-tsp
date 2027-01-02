@@ -2,6 +2,7 @@
 //! `JITC.ir4` member's token, whose signing-certificate attribute names the Sectigo signer
 //! certificate.
 
+use certval::PkiEnvironment;
 use certval_tsp::ess::check_signing_certificate;
 use certval_tsp::Error;
 use cms::cert::CertificateChoices;
@@ -41,6 +42,13 @@ fn token_parts() -> (SignedAttributes, Vec<Certificate>) {
     (attrs, certs)
 }
 
+/// certval's software, which computes no SHA-1 without `sha1_sig`.
+fn software() -> PkiEnvironment {
+    let mut pe = PkiEnvironment::default();
+    pe.populate_5280_pki_environment();
+    pe
+}
+
 fn by_cn<'a>(certs: &'a [Certificate], cn: &str) -> &'a Certificate {
     certs
         .iter()
@@ -52,14 +60,15 @@ fn by_cn<'a>(certs: &'a [Certificate], cn: &str) -> &'a Certificate {
 fn the_attribute_names_the_signer_certificate() {
     let (attrs, certs) = token_parts();
     let signer = by_cn(&certs, "Signer R35");
-    check_signing_certificate(Some(&attrs), signer).expect("names the signer");
+    check_signing_certificate(&software(), Some(&attrs), signer).expect("names the signer");
 }
 
 #[test]
 fn another_certificate_is_refused() {
     let (attrs, certs) = token_parts();
     let root = by_cn(&certs, "Root R46");
-    let err = check_signing_certificate(Some(&attrs), root).expect_err("not the signer");
+    let err =
+        check_signing_certificate(&software(), Some(&attrs), root).expect_err("not the signer");
     assert!(matches!(err, Error::SigningCertificateMismatch), "{err}");
 }
 
@@ -72,10 +81,10 @@ fn a_token_without_the_attribute_is_refused() {
         .cloned()
         .collect();
     let without = SignedAttributes::try_from(without).unwrap();
-    let err =
-        check_signing_certificate(Some(&without), by_cn(&certs, "Signer R35")).expect_err("absent");
+    let err = check_signing_certificate(&software(), Some(&without), by_cn(&certs, "Signer R35"))
+        .expect_err("absent");
     assert!(matches!(err, Error::NoSigningCertificate), "{err}");
-    let err = check_signing_certificate(None, by_cn(&certs, "Signer R35"))
+    let err = check_signing_certificate(&software(), None, by_cn(&certs, "Signer R35"))
         .expect_err("no signed attributes");
     assert!(matches!(err, Error::NoSigningCertificate), "{err}");
 }
