@@ -12,5 +12,7 @@ an increase to the minimum supported Rust version is not treated as a breaking c
   response to it.
 - `remote` feature, off by default: `TimestampAuthority` sends a request over HTTP with a client the
   caller supplies.
+- `rustcrypto` feature, on by default: certval's software hashing and ECDSA verification. Without it,
+  both come from the providers in the `PkiEnvironment`.
 - `rsa` and `pqc` features, off by default, add certval's software verification of RSA, and of
   ML-DSA and SLH-DSA.

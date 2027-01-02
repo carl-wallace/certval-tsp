@@ -1,0 +1,22 @@
+[package]
+name = "fips-test"
+version = "0.0.0"
+description = "Tests certval-tsp with all of its cryptography supplied by AWS-LC's FIPS module"
+publish = false
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# A crate of its own because certval-tsp's tests enable `rsa`, which builds certval's software too.
+# Here none of it is built.
+[dev-dependencies]
+certval = { version = "0.2.0-rc.7", default-features = false, features = ["std", "revocation"] }
+certval-awslc = { version = "0.1.0-rc.3", default-features = false, features = ["fips"] }
+certval-cms = { version = "0.1.0-rc.5" }
+certval-tsp = { path = "../certval-tsp", default-features = false }
+cms = { version = "=0.3.0-rc.2", default-features = false }
+const-oid = { version = "0.10", default-features = false, features = ["db"] }
+der = { version = "0.8", default-features = false, features = ["alloc", "oid"] }
+tokio = { version = "1", features = ["macros", "rt"] }
+x509-cert = { version = "0.3", default-features = false }

@@ -36,6 +36,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ matrix.rust }}
+      # The library alone: the tests enable `rsa`, which brings `rustcrypto` with it.
+      - run: cargo build --no-default-features
       - run: cargo build --all-targets
       - run: cargo build --all-targets --all-features
 
@@ -92,3 +94,17 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test
       - run: cargo test --all-features
+
+  # Every hash and signature from AWS-LC's FIPS module, with certval's software not built. aws-lc-rs
+  # builds the module from source with CMake and Go, both on the hosted Ubuntu image.
+  test-fips:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: certval-tsp
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo clippy -p fips-test --all-targets
+      - run: cargo test -p fips-test

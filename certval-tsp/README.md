@@ -33,14 +33,23 @@ Its `request` method returns the response and `request_and_verify` sends and ver
 verified token is returned, to be stored with the data it covers.
 
 Signature verification and path validation are done by [certval-cms] and certval in a
-`CmsEnvironment` the caller supplies, through certval-cms's dynamic validation: certificates the
-token carries are added to the environment's certificate source, and missing issuers are retrieved
-with the caller's `CertificateFetcher`. Revocation is checked as the caller's
+`CmsEnvironment` the caller supplies, through certval-cms's dynamic validation: once the token's
+signature has verified, the CA certificates it carries that are on a path from a trust anchor to the
+authority are added to the environment's certificate source, and missing issuers are retrieved with
+the caller's `CertificateFetcher`. Revocation is checked as the caller's
 `CertificationPathSettings` direct. With the `remote` feature, certval retrieves revocation
 information over the network as those settings allow. The ASN.1 types come from RustCrypto's
 [`x509-tsp`](https://crates.io/crates/x509-tsp).
 
-The application chooses which algorithms certval's software verifies. Many timestamp authorities
-sign with RSA, which is this crate's `rsa` feature. The `pqc` feature adds ML-DSA and SLH-DSA.
+The application chooses which algorithms certval's software verifies. Hashing and ECDSA are the
+`rustcrypto` feature, which is on by default. Many timestamp authorities sign with RSA, which is the
+`rsa` feature. The `pqc` feature adds ML-DSA and SLH-DSA.
+
+An application can use its own providers instead, such as a FIPS module, by registering them on the
+`PkiEnvironment`. Use `default-features = false`, here and for certval, to leave certval's software
+out, or register the providers before calling `populate_5280_pki_environment`, since the first
+provider to recognize an algorithm is the one used. The SHA-1 hash in an older signing-certificate
+attribute, which identifies the authority's certificate, is computed in software only if no provider
+computes SHA-1.
 
 [certval-cms]: https://crates.io/crates/certval-cms

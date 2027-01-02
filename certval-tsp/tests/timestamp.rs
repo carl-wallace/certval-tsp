@@ -65,6 +65,56 @@ async fn a_dod_member_timestamp_verifies() {
     );
 }
 
+/// With only an application's own hash provider registered, as with a FIPS module, the token verifies
+/// and the provider computes both the imprint and the SHA-1 hash that identifies the authority's certificate.
+#[tokio::test]
+async fn hashing_goes_to_the_registered_provider() {
+    use const_oid::db::rfc5912::{ID_SHA_1, ID_SHA_256, ID_SHA_384, ID_SHA_512};
+    use sha2::Digest;
+    use std::sync::Mutex;
+
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let log = asked.clone();
+    let provider = move |_: &PkiEnvironment,
+                         algorithm: &x509_cert::spki::AlgorithmIdentifierOwned,
+                         data: &[u8]|
+          -> certval::Result<Vec<u8>> {
+        log.lock().unwrap().push((algorithm.oid, data.to_vec()));
+        match algorithm.oid {
+            ID_SHA_1 => Ok(sha1::Sha1::digest(data).to_vec()),
+            ID_SHA_256 => Ok(sha2::Sha256::digest(data).to_vec()),
+            ID_SHA_384 => Ok(sha2::Sha384::digest(data).to_vec()),
+            ID_SHA_512 => Ok(sha2::Sha512::digest(data).to_vec()),
+            _ => Err(certval::Error::Unrecognized),
+        }
+    };
+
+    let mut tas = TaSource::new();
+    tas.push(CertFile {
+        filename: "anchor".to_string(),
+        bytes: SECTIGO_ROOT.to_vec(),
+    });
+    tas.initialize().expect("the anchor loads");
+    // Not populate_5280_pki_environment, which registers certval's software hashing.
+    let mut pe = PkiEnvironment::default();
+    pe.add_validate_path_callback(certval::validate_path_rfc5280);
+    pe.add_calculate_hash_callback(provider);
+    pe.add_verify_signature_message_callback(certval::verify_signature_message_rust_crypto);
+    pe.add_trust_anchor_source(Box::new(tas));
+    let mut env = CmsEnvironment::new();
+    env.set_pki_environment(Arc::new(pe));
+
+    let si = signer_info();
+    let verified = verify_signer_timestamp(&mut env, &offline(), &si, None, &mut NoFetcher)
+        .await
+        .expect("the timestamp verifies")
+        .expect("the member is timestamped");
+    let authority = der::Encode::to_der(&verified.authority).unwrap();
+    let asked = asked.lock().unwrap();
+    assert!(asked.contains(&(ID_SHA_256, si.signature.as_bytes().to_vec())));
+    assert!(asked.contains(&(ID_SHA_1, authority)));
+}
+
 #[tokio::test]
 async fn a_token_over_other_data_is_refused() {
     let si = signer_info();
